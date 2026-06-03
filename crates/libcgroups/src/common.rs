@@ -68,6 +68,9 @@ pub enum AnyCgroupManager {
     Systemd(Box<systemd::manager::Manager>),
     V1(v1::manager::Manager),
     V2(v2::manager::Manager),
+    /// No-op cgroup manager. All operations succeed without doing anything.
+    /// Used when cgroup access is unavailable (e.g. rootless without delegation).
+    Disabled,
 }
 
 impl CgroupManager for AnyCgroupManager {
@@ -78,6 +81,7 @@ impl CgroupManager for AnyCgroupManager {
             AnyCgroupManager::Systemd(m) => Ok(m.add_task(pid)?),
             AnyCgroupManager::V1(m) => Ok(m.add_task(pid)?),
             AnyCgroupManager::V2(m) => Ok(m.add_task(pid)?),
+            AnyCgroupManager::Disabled => Ok(()),
         }
     }
 
@@ -86,6 +90,7 @@ impl CgroupManager for AnyCgroupManager {
             AnyCgroupManager::Systemd(m) => Ok(m.apply(controller_opt)?),
             AnyCgroupManager::V1(m) => Ok(m.apply(controller_opt)?),
             AnyCgroupManager::V2(m) => Ok(m.apply(controller_opt)?),
+            AnyCgroupManager::Disabled => Ok(()),
         }
     }
 
@@ -94,6 +99,7 @@ impl CgroupManager for AnyCgroupManager {
             AnyCgroupManager::Systemd(m) => Ok(m.remove()?),
             AnyCgroupManager::V1(m) => Ok(m.remove()?),
             AnyCgroupManager::V2(m) => Ok(m.remove()?),
+            AnyCgroupManager::Disabled => Ok(()),
         }
     }
 
@@ -102,6 +108,7 @@ impl CgroupManager for AnyCgroupManager {
             AnyCgroupManager::Systemd(m) => Ok(m.freeze(state)?),
             AnyCgroupManager::V1(m) => Ok(m.freeze(state)?),
             AnyCgroupManager::V2(m) => Ok(m.freeze(state)?),
+            AnyCgroupManager::Disabled => Ok(()),
         }
     }
 
@@ -110,6 +117,7 @@ impl CgroupManager for AnyCgroupManager {
             AnyCgroupManager::Systemd(m) => Ok(m.stats()?),
             AnyCgroupManager::V1(m) => Ok(m.stats()?),
             AnyCgroupManager::V2(m) => Ok(m.stats()?),
+            AnyCgroupManager::Disabled => Ok(Stats::default()),
         }
     }
 
@@ -118,6 +126,7 @@ impl CgroupManager for AnyCgroupManager {
             AnyCgroupManager::Systemd(m) => Ok(m.get_all_pids()?),
             AnyCgroupManager::V1(m) => Ok(m.get_all_pids()?),
             AnyCgroupManager::V2(m) => Ok(m.get_all_pids()?),
+            AnyCgroupManager::Disabled => Ok(Vec::new()),
         }
     }
 }
@@ -331,6 +340,8 @@ pub struct CgroupConfig {
     pub cgroup_path: PathBuf,
     pub systemd_cgroup: bool,
     pub container_name: String,
+    /// When true, skip all cgroup operations (no-op manager).
+    pub disabled: bool,
 }
 
 // Create any cgroup manager with customize root path. If root_path provided
@@ -339,6 +350,11 @@ pub fn create_cgroup_manager_with_root(
     root_path: Option<&Path>,
     config: CgroupConfig,
 ) -> Result<AnyCgroupManager, CreateCgroupSetupError> {
+    if config.disabled {
+        tracing::info!("cgroup manager disabled");
+        return Ok(AnyCgroupManager::Disabled);
+    }
+
     let root = match root_path {
         Some(p) => p,
         None => Path::new(DEFAULT_CGROUP_ROOT),

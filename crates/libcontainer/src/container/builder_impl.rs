@@ -27,6 +27,8 @@ pub(super) struct ContainerBuilderImpl {
     pub syscall: SyscallType,
     /// Flag indicating if systemd should be used for cgroup management
     pub use_systemd: bool,
+    /// Flag indicating if cgroup management should be disabled (no-op)
+    pub disabled_cgroups: bool,
     /// Id of the container
     pub container_id: String,
     /// OCI compliant runtime spec
@@ -114,6 +116,7 @@ impl ContainerBuilderImpl {
             cgroup_path: final_cgroups_path,
             systemd_cgroup: self.use_systemd || self.user_ns_config.is_some(),
             container_name: self.container_id.to_owned(),
+            disabled: self.disabled_cgroups,
         };
         let process = self
             .spec
@@ -221,6 +224,7 @@ impl ContainerBuilderImpl {
                 cgroup_path: cgroups_path,
                 systemd_cgroup: self.use_systemd || self.user_ns_config.is_some(),
                 container_name: self.container_id.to_string(),
+                disabled: false,
             })?;
 
         let mut errors = Vec::new();

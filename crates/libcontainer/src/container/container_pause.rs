@@ -37,6 +37,7 @@ impl Container {
                 cgroup_path: self.spec()?.cgroup_path,
                 systemd_cgroup: self.systemd(),
                 container_name: self.id().to_string(),
+                disabled: false,
             })?;
         cmanager.freeze(FreezerState::Frozen)?;
 

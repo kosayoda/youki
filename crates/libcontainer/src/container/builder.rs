@@ -33,6 +33,8 @@ pub struct ContainerBuilder {
     pub stdout: Option<OwnedFd>,
     // RawFd set to stderr of the container init process.
     pub stderr: Option<OwnedFd>,
+    /// When true, skip all cgroup operations (no-op manager).
+    pub(super) disabled_cgroups: bool,
 }
 
 /// Builder that can be used to configure the common properties of
@@ -82,6 +84,7 @@ impl ContainerBuilder {
             stdin: None,
             stdout: None,
             stderr: None,
+            disabled_cgroups: false,
         }
     }
 
@@ -336,6 +339,14 @@ impl ContainerBuilder {
     /// ```
     pub fn with_stderr(mut self, stderr: impl Into<OwnedFd>) -> Self {
         self.stderr = Some(stderr.into());
+        self
+    }
+
+    /// Disable cgroup management. When set, a no-op cgroup manager is used
+    /// and all cgroup operations become no-ops. Useful for rootless containers
+    /// without cgroup delegation.
+    pub fn with_disabled_cgroups(mut self, disabled: bool) -> Self {
+        self.disabled_cgroups = disabled;
         self
     }
 

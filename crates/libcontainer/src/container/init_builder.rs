@@ -116,6 +116,7 @@ impl InitContainerBuilder {
             pid_file: self.base.pid_file,
             console_socket: csocketfd,
             use_systemd: self.use_systemd,
+            disabled_cgroups: self.base.disabled_cgroups,
             spec: Rc::new(spec),
             rootfs,
             user_ns_config,
